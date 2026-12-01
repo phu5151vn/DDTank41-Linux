@@ -75,21 +75,33 @@ namespace Tank.Web
                 return true;
             }
 
-            string cacheFile = CachePath(relative);
             string tempFile = null;
             FileStream cache = null;
+            HttpResponseMessage response = null;
             try
             {
                 bool isGet = HttpMethods.IsGet(context.Request.Method);
-                using HttpRequestMessage request = new HttpRequestMessage(isGet ? HttpMethod.Get : HttpMethod.Head, target);
-                using HttpResponseMessage response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
+                response = await SendAsync(isGet, target, context);
+                // The client was written for IIS and asks for some files with other casing than the upstream
+                // stores them (blastOut/blastOut121.swf, craterBrink.png); the upstream is case-sensitive and
+                // its files are lower case, so retry a miss in lower case.
+                string lower = relative.ToLowerInvariant();
+                if (response.StatusCode == System.Net.HttpStatusCode.NotFound && lower != relative)
+                {
+                    response.Dispose();
+                    target = new Uri(upstream, lower + context.Request.QueryString.Value);
+                    response = await SendAsync(isGet, target, context);
+                    relative = lower;
+                }
+                // Static files are looked up case-insensitively, so the cached copy serves every casing.
+                string cacheFile = CachePath(relative);
                 context.Response.StatusCode = (int)response.StatusCode;
                 if (!response.IsSuccessStatusCode)
                 {
                     // No headers/body from the upstream error page (its Content-Length would not match an empty body).
                     if ((int)response.StatusCode == StatusCodes.Status404NotFound)
                     {
-                        misses[relative] = DateTime.UtcNow;
+                        misses[rest.Value.TrimStart('/')] = DateTime.UtcNow;
                     }
                     log.WarnFormat("Upstream {0} for {1}", (int)response.StatusCode, target);
                     return true;
@@ -157,6 +169,7 @@ namespace Tank.Web
             }
             finally
             {
+                response?.Dispose();
                 cache?.Dispose();
                 if (tempFile != null)
                 {
@@ -170,6 +183,12 @@ namespace Tank.Web
                 }
             }
             return true;
+        }
+
+        private async Task<HttpResponseMessage> SendAsync(bool isGet, Uri target, HttpContext context)
+        {
+            using HttpRequestMessage request = new HttpRequestMessage(isGet ? HttpMethod.Get : HttpMethod.Head, target);
+            return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
         }
 
         /// <summary>Cache location for a request path, or null when caching is off or the path escapes the folder.</summary>
