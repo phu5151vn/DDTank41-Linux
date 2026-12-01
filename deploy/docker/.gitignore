@@ -2,3 +2,4 @@
 seed/*
 !seed/.gitkeep
 data/
+docker-compose.override.yml
