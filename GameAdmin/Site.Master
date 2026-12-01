@@ -281,6 +281,8 @@
             HiddenItem.val("");
         }
 
+        // Sort of the item list, chosen in its "Sắp xếp" box: "" (item ID) or "stats" (sum of the 4 stats).
+        var itemSort = "";
         function loading_ItemIcon(CategoryID, page_number, show_smartpaginator) {
             //start function
             var msgbox = $("#list_Items");
@@ -291,7 +293,7 @@
             $j.ajax({
                 type: "POST",
                 url: "mainRequest.ashx/Load_ItemIcon",
-                data: "{CategoryID:" + CategoryID + ", page_number:" + page_number + ", show_smartpaginator:" + show_smartpaginator + "}",
+                data: JSON.stringify({ CategoryID: CategoryID, page_number: page_number, show_smartpaginator: show_smartpaginator, sort: itemSort }),
                 contentType: "application/json; charset=utf-8",
                 dataType: "json",
                 success: function (message) {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Configuration;
+using System.Linq;
 using System.Net;
 using System.Reflection;
 using Bussiness;
@@ -166,12 +167,24 @@ namespace GameAdmin.Web
             }
         }
 
-        public static string Load_ItemIcon(int CategoryID, int page_number, bool show_smartpaginator)
+        /// <param name="sort">"stats": highest Attack + Defence + Agility + Luck first; anything else: the database order.</param>
+        public static string Load_ItemIcon(int CategoryID, int page_number, bool show_smartpaginator, string sort)
         {
             using ProduceBussiness business = new ProduceBussiness();
             ItemTemplateInfo[] items = business.GetSingleCategory(CategoryID);
-            string html = "<div style=\"font-size: 18px; font-weight: bold; color: #003366; margin: 3px 3px 3px 3px; height: 25px;\">List Item</div><div style=\"min-height: 407px; width: 100%\"><table>"
-                + IconGrid(items, page_number, 16, 4, item => item.TemplateID + ", " + item.MaxCount)
+            bool byStats = sort == "stats";
+            if (byStats)
+            {
+                // Stable: items with the same total keep their database order.
+                items = items.OrderByDescending(StatTotal).ToArray();
+            }
+            string html = "<div style=\"font-size: 18px; font-weight: bold; color: #003366; margin: 3px 3px 3px 3px; height: 25px;\">List Item"
+                + "<span style=\"float: right; font-size: 13px; font-weight: normal;\">Sắp xếp: <select onchange=\"itemSort = this.value; loading_ItemIcon("
+                + CategoryID + ", 1, true);\">"
+                + "<option value=\"\"" + (byStats ? "" : " selected") + ">Mã đồ</option>"
+                + "<option value=\"stats\"" + (byStats ? " selected" : "") + ">Tổng 4 chỉ số</option>"
+                + "</select></span></div><div style=\"min-height: 407px; width: 100%\"><table>"
+                + IconGrid(items, page_number, 16, 4, item => item.TemplateID + ", " + item.MaxCount, byStats ? item => "Σ " + StatTotal(item) : null)
                 + "</table></div><span style=\"font-size:12px; color:#FF0000\">Tips: Click vào Items bạn cần, chương trình sẻ tự động thêm Item vào Item đính kèm.</span>";
             if (show_smartpaginator)
             {
@@ -231,8 +244,15 @@ namespace GameAdmin.Web
             return player;
         }
 
+        /// <summary>Tấn công + Phòng thủ + Nhanh nhẹn + May mắn of the item template.</summary>
+        private static int StatTotal(ItemTemplateInfo item)
+        {
+            return item.Attack + item.Defence + item.Agility + item.Luck;
+        }
+
         /// <param name="clickArgs">arguments of the call_addItems(...) click handler for an item</param>
-        private static string IconGrid(ItemTemplateInfo[] items, int page, int perPage, int perRow, Func<ItemTemplateInfo, string> clickArgs)
+        /// <param name="caption">optional text shown under each icon</param>
+        private static string IconGrid(ItemTemplateInfo[] items, int page, int perPage, int perRow, Func<ItemTemplateInfo, string> clickArgs, Func<ItemTemplateInfo, string> caption = null)
         {
             int i = Math.Max(perPage * page - perPage, 0);
             int end = Math.Min(perPage * page, items.Length);
@@ -255,6 +275,10 @@ namespace GameAdmin.Web
                     else
                     {
                         html += ">" + ItemHtml.IconBox(ItemHtml.Icon(ItemHtml.IconUrl(item), "alt=\"\""));
+                    }
+                    if (caption != null)
+                    {
+                        html += "<div style=\"font-size: 11px; color: #003366;\">" + Encode(caption(item)) + "</div>";
                     }
                     html += "</td>";
                 }
