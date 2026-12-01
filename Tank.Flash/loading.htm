@@ -3,7 +3,11 @@
     <head>
 		<meta charset="UTF-8" />
         <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"> 
-		<meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black">
+		<meta name="apple-mobile-web-app-title" content="Gunny">
         <title>Playgame</title>
         <meta name="description" content="Custom Login Form Styling with CSS3" />
         <meta name="keywords" content="css3, login, form, custom, input, submit, button, html5, placeholder" />
@@ -17,6 +21,12 @@
         <!--[if lte IE 7]><style>.main{display:none;} .support-note .note-ie{display:block;}</style><![endif]-->
 		<style>
 		html, body	{ height:100%; }
+			/* The game iframe fills the screen; on phones the page itself must not scroll or zoom. */
+			iframe { position:fixed; top:0; left:0; width:100%; height:100%; border:0; }
+			@media (pointer: coarse), (max-width: 1000px), (max-height: 640px) {
+				html, body { overflow:hidden; overscroll-behavior:none; background-color:#000; }
+				#errorSummary { padding-top:30vh; }
+			}
 			body {
 				 margin: 0px auto;
             padding: 0px;

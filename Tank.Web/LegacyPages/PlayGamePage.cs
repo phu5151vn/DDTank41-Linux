@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Configuration;
 using System.IO;
 using System.Net;
@@ -31,6 +31,38 @@ namespace Tank.Web.LegacyPages
             + "input.value = value; input.addEventListener('input', function () { value = +input.value; try { localStorage.setItem('ddtVolume', value); } catch (e) {} apply(); });"
             + "apply(); setInterval(apply, 2000);"
             + "})();</script>";
+
+        /// <summary>
+        /// Phone / tablet layout. The page was built for a 1000x600 plugin on a desktop: on a phone it had no
+        /// viewport, so Safari laid it out at 980px and the game overflowed. On touch or small screens the
+        /// player is scaled to fit the screen at 5:3 (Ruffle scales the stage with it), page zoom, scrolling and
+        /// the long-press menu are disabled, the bottom bar is folded behind a button, and a portrait screen
+        /// is asked to turn sideways. Desktop browsers keep the original layout.
+        /// </summary>
+        private const string MobileHead =
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no\">"
+            + "<style>"
+            + "#ddtBarToggle, #ddtRotate { display:none; }"
+            + "@media (pointer: coarse), (max-width: 1000px), (max-height: 640px) {"
+            + "html, body { width:100%; height:100%; overflow:hidden; overscroll-behavior:none; background-color:#000; touch-action:manipulation; -webkit-text-size-adjust:100%; }"
+            + "object, embed, ruffle-object, ruffle-embed {"
+            + " width:min(100vw, calc(100vh * 5 / 3)) !important; height:min(100vh, calc(100vw * 3 / 5)) !important;"
+            + " width:min(100vw, calc(100dvh * 5 / 3)) !important; height:min(100dvh, calc(100vw * 3 / 5)) !important;"
+            + " display:block; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }"
+            + "#ddtBar { display:none; bottom:auto !important; top:0; font-size:11px !important; }"
+            + "#ddtBar.open { display:block; }"
+            + "#ddtBarToggle { display:block; position:fixed; left:4px; bottom:4px; z-index:10; width:30px; height:30px; padding:0; border:0; border-radius:15px; background:#000a; color:#ddd; font:16px sans-serif; opacity:.6; }"
+            + "}"
+            + "@media (pointer: coarse) and (orientation: portrait) {"
+            + "#ddtRotate { display:flex; position:fixed; inset:0; z-index:20; align-items:center; justify-content:center; text-align:center; padding:24px; background:#000d; color:#fff; font:18px sans-serif; }"
+            + "#ddtRotate.hidden { display:none; }"
+            + "}"
+            + "</style>";
+
+        /// <summary>Button that shows / hides the bottom bar, and the "turn your phone" notice (tap to dismiss).</summary>
+        private const string MobileBody =
+            "<button id=\"ddtBarToggle\" type=\"button\" aria-label=\"Settings\" onclick=\"document.getElementById('ddtBar').classList.toggle('open')\">&#9881;</button>"
+            + "<div id=\"ddtRotate\" onclick=\"this.classList.add('hidden')\">H&atilde;y xoay ngang &#273;i&#7879;n tho&#7841;i &#273;&#7875; ch&#417;i.<br><br>(Ch&#7841;m &#273;&#7875; &#273;&oacute;ng)</div>";
 
         public bool IsReusable => false;
 
@@ -76,7 +108,8 @@ namespace Tank.Web.LegacyPages
                 .Replace(" runat=\"server\"", "");
 
             string extra =
-                "<div style=\"position:fixed;left:0;right:0;bottom:0;padding:6px 10px;background:#000c;color:#ddd;font:12px sans-serif;word-break:break-all\">"
+                MobileBody
+                + "<div id=\"ddtBar\" style=\"position:fixed;left:0;right:0;bottom:0;padding:6px 10px;background:#000c;color:#ddd;font:12px sans-serif;word-break:break-all\">"
                 + (WebSettings.Current.Ruffle ? RuffleVolumeControl : "")
                 + "Standalone Flash Player: <code style=\"user-select:all\">" + WebUtility.HtmlEncode(swfUrl) + "</code>"
                 + (WebSettings.Current.Ruffle ? " &middot; running in Ruffle (Flash emulator)" : "")
@@ -88,6 +121,7 @@ namespace Tank.Web.LegacyPages
                 extra = "<script>window.RufflePlayer = window.RufflePlayer || {}; window.RufflePlayer.config = { allowScriptAccess: true, autoplay: \"on\", unmuteOverlay: \"hidden\", logLevel: \"info\", deviceFontRenderer: \"canvas\", socketProxy: " + SocketProxy.RuffleConfig(WebSettings.Current) + " };</script>"
                     + "<script src=\"" + WebUtility.HtmlEncode(WebSettings.Current.RuffleUrl) + "\"></script>" + extra;
             }
+            html = html.Replace("</head>", MobileHead + "</head>");
             html = html.Replace("</body>", extra + "</body>");
 
             context.Response.ContentType = "text/html";
