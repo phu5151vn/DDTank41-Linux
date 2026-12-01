@@ -78,7 +78,10 @@ namespace GameAdmin.Web
                         }
                         else
                         {
-                            context.Response.Redirect(context.RedirectUri);
+                            // Relative: behind a proxy that ends HTTPS (nginx, Traefik) the request scheme here
+                            // is http, and the absolute RedirectUri would send the browser to http://.
+                            Uri target = new Uri(context.RedirectUri, UriKind.RelativeOrAbsolute);
+                            context.Response.Redirect(target.IsAbsoluteUri ? target.PathAndQuery : context.RedirectUri);
                         }
                         return Task.CompletedTask;
                     };
