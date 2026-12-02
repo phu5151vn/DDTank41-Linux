@@ -149,6 +149,7 @@ package store.data
          this._canWishBeadEqpmtList = new DictionaryData();
 		 this._canLatentEnergyEqpmtList = new DictionaryData();
 		 this._canGhostEquipList = new DictionaryData();
+		 this._canGhostPropList = new DictionaryData();
          this._exaltRock = new DictionaryData();
          this._wishBeadRock = new DictionaryData();
 		 this._potentialRock = new DictionaryData();
@@ -170,7 +171,7 @@ package store.data
          this._canWishBeadEqpmtList = this.sortEquipList(this._canWishBeadEqpmtList);
          this._canRongLiangEquipmengtList = this.sortRoogEquipList(this._canRongLiangEquipmengtList);
 		 this._canGhostEquipList = this.sortEquipList(this._canGhostEquipList);
-		 this._canGhostPropList = new DictionaryData();
+		 this._canGhostPropList = this.sortPropList(this._canGhostPropList);
       }
       
       private function pickValidItemsOutOf(param1:DictionaryData, param2:Boolean) : void

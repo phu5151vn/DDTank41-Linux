@@ -29,6 +29,10 @@
 #   ddt.view.tips.GoodTip
 #                  the weapon tooltip shows the strengthen bonus on the damage again, e.g. "60(+216)" like
 #                  hats and clothes: the decompiled code overwrote it with an unset variable.
+#   store.data.StoreModel
+#                  the ghost prop list is created before the bags are scanned: a "Bùa/Đá Tăng Sao" (CategoryID 11,
+#                  Property1 117/118) in the prop bag threw a null reference when entering the lobby, which
+#                  then stayed blank.
 #
 # 1.png is the character creation module. It starts with a 37-byte "road7<md5>" header that Loading.swf
 # compares with md5.xml; the header is put back unchanged, so md5.xml needs no change. Its classes are
@@ -39,6 +43,8 @@
 #                  buttons skip the intro tutorial (3.png), as the only button did before.
 #
 # Usage: FFDEC=/path/to/ffdec.jar deploy/patch-client.sh     (needs java and python3)
+# After a rebuild, raise <version to="N"> in Source Flash/FlashSV1/config.xml: browsers (Cloudflare turns
+# no-cache into max-age=14400) and the client's own local-storage cache keep 2.png?lv=N otherwise.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 FFDEC="${FFDEC:?set FFDEC to the path of ffdec.jar}"
@@ -58,6 +64,7 @@ CLASSES=(
   game.view.GameView
   game.view.experience.ExpView
   ddt.view.tips.GoodTip
+  store.data.StoreModel
 )
 
 REGISTER_CLASSES=(

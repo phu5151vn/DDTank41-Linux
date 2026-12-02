@@ -95,7 +95,7 @@
 <PETS_EAT enable="true"/>
 </config>
 <update>
-<version from="1" to="17">
+<version from="1" to="18">
 <file value="flash/*"/>
 <file value="*"/>
 </version>
